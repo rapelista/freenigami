@@ -9,6 +9,7 @@ import type {
   KomikuSeries,
   KomikuTermOption,
 } from '~/lib/komiku';
+import { serverCache } from '~/configs/cache';
 import { KOMIKU_SORT_VALUES, KOMIKU_STATUS_OPTIONS } from '~/lib/komiku';
 import {
   getCategoryList,
@@ -23,8 +24,6 @@ import {
   type KomikuTerm,
 } from '~/services/komiku/client';
 import { appProcedure, router } from '~/trpc/init';
-
-const cache = (seconds: number) => ({ next: { revalidate: seconds } });
 
 const ENTITIES: Record<string, string> = {
   amp: '&',
@@ -147,7 +146,7 @@ const FILTER_CATEGORIES = ['tipe', 'genreutama', 'genre', 'other'] as const;
 
 export const komikuRouter = router({
   home: appProcedure.query(async () => {
-    const home = await getHomepage(cache(300)).catch(badGateway);
+    const home = await getHomepage(serverCache('feed')).catch(badGateway);
 
     const rows = [
       ...Object.entries(home.genre ?? {}).map(([key, section]) =>
@@ -167,7 +166,9 @@ export const komikuRouter = router({
   }),
 
   categories: appProcedure.query(async () => {
-    const list = await getCategoryList(cache(86_400)).catch(badGateway);
+    const list = await getCategoryList(serverCache('reference')).catch(
+      badGateway,
+    );
     const byId = Object.fromEntries(
       list.data.map((group) => [group.category.id, terms(group.data)]),
     );
@@ -187,7 +188,9 @@ export const komikuRouter = router({
   list: appProcedure.input(filterInput).query(async ({ input }) => {
     const { cursor, ...filter } = input;
     const page = cursor ?? 1;
-    const res = await getSeriesList(filter, page, cache(120)).catch(badGateway);
+    const res = await getSeriesList(filter, page, serverCache('feed')).catch(
+      badGateway,
+    );
 
     return {
       items: res.items.map(toCard),
@@ -204,9 +207,11 @@ export const komikuRouter = router({
     )
     .query(async ({ input }) => {
       const page = input.cursor ?? 1;
-      const res = await searchSeries(input.q, page, cache(120)).catch(
-        badGateway,
-      );
+      const res = await searchSeries(
+        input.q,
+        page,
+        serverCache('search'),
+      ).catch(badGateway);
 
       return {
         items: res.items.map(toCard),
@@ -217,7 +222,9 @@ export const komikuRouter = router({
   series: appProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ input }): Promise<KomikuSeries> => {
-      const res = await getSeries(input.id, cache(300)).catch(badGateway);
+      const res = await getSeries(input.id, serverCache('detail')).catch(
+        badGateway,
+      );
       const s = res.series;
 
       if (!s?.id) throw new TRPCError({ code: 'NOT_FOUND' });
@@ -266,7 +273,9 @@ export const komikuRouter = router({
   chapter: appProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ input }): Promise<KomikuChapter> => {
-      const res = await getChapter(input.id, cache(86_400)).catch(badGateway);
+      const res = await getChapter(input.id, serverCache('chapter')).catch(
+        badGateway,
+      );
       const c = res.chapter;
 
       if (!c?.id) throw new TRPCError({ code: 'NOT_FOUND' });

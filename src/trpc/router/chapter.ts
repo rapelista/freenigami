@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import z, { ZodError } from 'zod';
 
+import { serverCache } from '~/configs/cache';
 import { generateDataSchema } from '~/lib/utils';
 import { ChapterDetailSchema } from '~/schema/chapter';
 import { PaginationSchema } from '~/schema/pagination';
@@ -43,7 +44,7 @@ export const chapterRouter = router({
         `https://api.shinigami.io/v1/chapter/detail/${input.id}`,
       );
 
-      const response = await fetchApi(url);
+      const response = await fetchApi(url, serverCache('chapter'));
 
       if (!response.ok) {
         throw new TRPCError({

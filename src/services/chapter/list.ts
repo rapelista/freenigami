@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
+import { CACHE_TIERS } from '~/configs/cache';
 import { ChapterSchema } from '~/schema/chapter';
 
 /** Legacy page-based host; its CDN can serve stale data. */
@@ -83,6 +84,7 @@ async function fetchLegacy(
   try {
     const response = await fetch(url, {
       signal: AbortSignal.timeout(LEGACY_TIMEOUT_MS),
+      next: { revalidate: CACHE_TIERS.feed.server },
     });
 
     if (!response.ok) return null;
@@ -113,6 +115,7 @@ async function fetchFreshJson(url: URL): Promise<unknown> {
     try {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(FRESH_TIMEOUT_MS),
+        next: { revalidate: CACHE_TIERS.feed.server },
       });
 
       // 4xx will not get better on retry.

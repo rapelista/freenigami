@@ -1,7 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { getStatusKeyFromCode } from '@trpc/server/unstable-core-do-not-import';
 
-import { CACHE_TAGS } from '~/configs/cache';
+import { CACHE_TAGS, CACHE_TIERS } from '~/configs/cache';
 import { generateFullUrl } from '~/utils/misc';
 
 /** Fresh host used by s1.shinigami.mx (offset/limit pagination). */
@@ -116,9 +116,8 @@ export async function fetchMangaList(
 
 export async function fetchSeriesList(params: object) {
   return fetchMangaList(params as ListParams, {
-    cache: 'force-cache',
     next: {
-      revalidate: 3_600,
+      revalidate: CACHE_TIERS.feed.server,
       tags: [CACHE_TAGS.SERIES_LIST],
     },
   });

@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server';
 import { z, ZodError } from 'zod';
 
+import { serverCache } from '~/configs/cache';
 import { PaginationSchema } from '~/schema/pagination';
 import {
   SeriesDetailSchema,
@@ -57,7 +58,7 @@ export const seriesRouter = router({
     .query(async ({ input }) => {
       const response = await fetchApi(
         `https://api.shinigami.io/v1/taxonomy/list?type=${input.type}&limit=100`,
-        { next: { revalidate: 86_400 } },
+        serverCache('reference'),
       );
 
       if (!response.ok) {
@@ -79,14 +80,17 @@ export const seriesRouter = router({
         }),
     )
     .query(async ({ input }) => {
-      const data = await fetchMangaList({
-        format: input.format,
-        page: 1,
-        page_size: 8,
-        is_recommended: true,
-        sort: 'latest',
-        sort_order: 'desc',
-      });
+      const data = await fetchMangaList(
+        {
+          format: input.format,
+          page: 1,
+          page_size: 8,
+          is_recommended: true,
+          sort: 'latest',
+          sort_order: 'desc',
+        },
+        serverCache('detail'),
+      );
 
       try {
         const results = SeriesRecommendationSchema.parse(data);
@@ -116,13 +120,16 @@ export const seriesRouter = router({
         }),
     )
     .query(async ({ input: { cursor, ...input } }) => {
-      const data = await fetchMangaList({
-        is_update: true,
-        sort: 'latest',
-        sort_order: 'desc',
-        ...input,
-        offset: cursor ?? undefined,
-      });
+      const data = await fetchMangaList(
+        {
+          is_update: true,
+          sort: 'latest',
+          sort_order: 'desc',
+          ...input,
+          offset: cursor ?? undefined,
+        },
+        serverCache('feed'),
+      );
 
       try {
         const results = SeriesLatestSchema.parse(data);
@@ -149,7 +156,7 @@ export const seriesRouter = router({
         `https://api.shinigami.io/v1/manga/detail/${input.id}`,
       );
 
-      const response = await fetchApi(url);
+      const response = await fetchApi(url, serverCache('detail'));
 
       if (!response.ok) {
         throw new TRPCError({
