@@ -3,15 +3,10 @@ import { Suspense } from 'react';
 import { Explore } from '~/components/(panel)/explore';
 import { ExploreToolbar } from '~/components/(panel)/explore/toolbar';
 import { KomikuExplore } from '~/components/komiku/explore';
+import { SourceSwitch } from '~/components/source-switch';
 import { SourceTabs } from '~/components/source-tabs';
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ source?: string }>;
-}) {
-  const { source } = await searchParams;
-
+export default function Page() {
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
       <h1 className="text-2xl font-bold">Daftar Komik</h1>
@@ -19,15 +14,16 @@ export default async function Page({
       <Suspense>
         <SourceTabs basePath="/explore" />
 
-        {source === 'komiku' ? (
-          <KomikuExplore />
-        ) : (
-          <>
-            <ExploreToolbar />
+        <SourceSwitch
+          komiku={<KomikuExplore />}
+          shinigami={
+            <>
+              <ExploreToolbar />
 
-            <Explore />
-          </>
-        )}
+              <Explore />
+            </>
+          }
+        />
       </Suspense>
     </main>
   );

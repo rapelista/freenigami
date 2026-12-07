@@ -4,14 +4,23 @@ import { Hero } from '~/components/(panel)/hero';
 import { Latest } from '~/components/(panel)/latest';
 import { Recommendation } from '~/components/(panel)/recommendation';
 import { KomikuHome } from '~/components/komiku/home';
+import { SourceSwitch } from '~/components/source-switch';
 import { SourceTabs } from '~/components/source-tabs';
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ source?: string }>;
-}) {
-  const { source } = await searchParams;
+export default function Home() {
+  const shinigami = (
+    <>
+      <Hero />
+
+      <Suspense>
+        <Recommendation />
+      </Suspense>
+
+      <Suspense>
+        <Latest />
+      </Suspense>
+    </>
+  );
 
   return (
     <main className="mx-auto max-w-6xl space-y-10 px-4 py-4 md:py-6">
@@ -21,23 +30,9 @@ export default async function Home({
         <SourceTabs basePath="/" />
       </Suspense>
 
-      {source === 'komiku' ? (
-        <Suspense>
-          <KomikuHome />
-        </Suspense>
-      ) : (
-        <>
-          <Hero />
-
-          <Suspense>
-            <Recommendation />
-          </Suspense>
-
-          <Suspense>
-            <Latest />
-          </Suspense>
-        </>
-      )}
+      <Suspense fallback={shinigami}>
+        <SourceSwitch komiku={<KomikuHome />} shinigami={shinigami} />
+      </Suspense>
     </main>
   );
 }
