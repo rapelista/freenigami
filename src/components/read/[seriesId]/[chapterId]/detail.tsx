@@ -74,7 +74,7 @@ export function ChapterDetail({ chapterId, seriesId }: ChapterDetailProps) {
 
   return (
     <div
-      className="mx-auto w-full max-w-[720px] pb-28 pt-14"
+      className="mx-auto w-full max-w-[720px] pb-28 pt-[4.5rem]"
       data-pages-pending={reveal.complete ? undefined : ''}
     >
       {isLoading && (
