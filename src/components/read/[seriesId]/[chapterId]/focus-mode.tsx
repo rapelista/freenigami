@@ -153,7 +153,7 @@ export function FocusModeButton({
       aria-label={focusMode ? 'Matikan Focus Mode' : 'Nyalakan Focus Mode'}
       aria-pressed={focusMode}
       className={cn(
-        'col-start-3 flex h-[54px] w-11 items-center justify-center justify-self-end rounded-2xl border shadow-2xl shadow-black/60 backdrop-blur transition-colors',
+        'col-start-3 flex h-[54px] w-11 items-center justify-center justify-self-end rounded-2xl border shadow-(--bottom-bar-shadow) backdrop-blur transition-colors',
         focusMode
           ? 'border-accent/50 bg-amber-soft text-accent'
           : 'border-border bg-background/90 text-foreground/80 hover:text-foreground',

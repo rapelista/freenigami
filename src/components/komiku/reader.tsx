@@ -286,12 +286,12 @@ export function KomikuReader({
         aria-label="Navigasi chapter"
         className={cn(
           'pointer-events-none fixed inset-x-0 bottom-4 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 transition-all duration-300',
-          !visible && 'translate-y-6 opacity-0',
+          !visible && 'translate-y-3 opacity-0',
         )}
       >
         <div
           className={cn(
-            'col-start-2 flex items-center gap-1.5 rounded-2xl border border-border bg-background/90 p-1.5 shadow-2xl shadow-black/60 backdrop-blur',
+            'col-start-2 flex items-center gap-1.5 rounded-2xl border border-border bg-background/90 p-1.5 shadow-(--bottom-bar-shadow) backdrop-blur',
             visible && 'pointer-events-auto',
           )}
         >

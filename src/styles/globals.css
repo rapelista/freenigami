@@ -32,6 +32,15 @@
   --link: #ffc81f;
 
   --scrollbar-thumb: #2a2826;
+
+  /*
+   * Shadow of the reader's floating bottom bar. It spreads up, not down:
+   * reaching the screen's bottom 3px makes iOS 26 Safari paint a solid
+   * band behind its glass toolbar instead of letting the page show
+   * through. Down extent = blur + spread + y = 24 - 6 - 6 = 12px, short
+   * of the 16px gap under the bar.
+   */
+  --bottom-bar-shadow: 0 -6px 24px -6px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
