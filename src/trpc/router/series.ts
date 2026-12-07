@@ -145,8 +145,6 @@ export const seriesRouter = router({
       }),
     )
     .query(async ({ input }) => {
-      await new Promise((resolve) => setTimeout(resolve, 1_400));
-
       const url = new URL(
         `https://api.shinigami.io/v1/manga/detail/${input.id}`,
       );
