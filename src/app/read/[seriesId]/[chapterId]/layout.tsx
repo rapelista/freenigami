@@ -17,6 +17,10 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ChapterBookmark } from '~/components/read/[seriesId]/[chapterId]/bookmark';
 import { ChapterListSheet } from '~/components/read/[seriesId]/[chapterId]/chapter-list-sheet';
+import {
+  FocusModeButton,
+  handleReaderTap,
+} from '~/components/read/[seriesId]/[chapterId]/focus-mode';
 import { SettingsSheet } from '~/components/read/[seriesId]/[chapterId]/settings-sheet';
 import { useReaderAutomation } from '~/components/read/[seriesId]/[chapterId]/use-reader-automation';
 import { cn } from '~/lib/utils';
@@ -100,7 +104,7 @@ export default function Layout({ children }: React.PropsWithChildren) {
         return;
       }
 
-      setVisible((value) => !value);
+      handleReaderTap(event, setVisible);
     };
 
     let lastScrollY = window.scrollY;
@@ -149,7 +153,7 @@ export default function Layout({ children }: React.PropsWithChildren) {
   };
 
   const navButton =
-    'flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors';
+    'flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors max-sm:px-2.5';
   const softButton = 'bg-amber-soft/70 hover:bg-amber-soft';
 
   return (
@@ -234,11 +238,16 @@ export default function Layout({ children }: React.PropsWithChildren) {
         ref={bottomBarRef}
         aria-label="Navigasi chapter"
         className={cn(
-          'fixed inset-x-0 bottom-4 z-40 flex justify-center px-3 transition-all duration-300',
-          !visible && 'pointer-events-none translate-y-6 opacity-0',
+          'pointer-events-none fixed inset-x-0 bottom-4 z-40 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 transition-all duration-300',
+          !visible && 'translate-y-6 opacity-0',
         )}
       >
-        <div className="flex items-center gap-1.5 rounded-2xl border border-border bg-background/90 p-1.5 shadow-2xl shadow-black/60 backdrop-blur">
+        <div
+          className={cn(
+            'col-start-2 flex items-center gap-1.5 rounded-2xl border border-border bg-background/90 p-1.5 shadow-2xl shadow-black/60 backdrop-blur',
+            visible && 'pointer-events-auto',
+          )}
+        >
           {prevChapterId ? (
             <Link
               aria-label="Chapter sebelumnya"
@@ -295,7 +304,9 @@ export default function Layout({ children }: React.PropsWithChildren) {
           <button
             aria-haspopup="dialog"
             aria-label="Pengaturan baca"
-            className={cn(navButton, softButton)}
+            // On phones the top bar's settings button stands in, leaving
+            // room for the Focus Mode button beside the centred pill.
+            className={cn(navButton, softButton, 'max-sm:hidden')}
             type="button"
             onClick={() => setSettingsOpen(true)}
           >
@@ -323,6 +334,11 @@ export default function Layout({ children }: React.PropsWithChildren) {
             </span>
           )}
         </div>
+
+        <FocusModeButton
+          className={visible ? 'pointer-events-auto' : undefined}
+          onEnable={() => setVisible(false)}
+        />
       </nav>
 
       <ChapterListSheet

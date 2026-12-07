@@ -1,6 +1,12 @@
 'use client';
 
-import { Infinity as InfinityIcon } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Focus,
+  Infinity as InfinityIcon,
+  Menu,
+} from 'lucide-react';
 
 import { BottomSheet } from '~/components/ui/bottom-sheet';
 import { cn } from '~/lib/utils';
@@ -8,8 +14,12 @@ import {
   AUTO_SCROLL_SPEED_LABEL,
   AutoScrollSpeed,
   NEXT_CHAPTER_DELAYS,
+  TAP_LAYOUT_LABEL,
+  TapLayout,
   useReaderSettings,
 } from '~/stores/reader';
+
+import { TapLayoutDiagram } from './focus-mode';
 
 interface SettingsSheetProps {
   chapterNumber?: number;
@@ -30,6 +40,8 @@ export function SettingsSheet({
   );
   const delay = useReaderSettings((state) => state.nextChapterDelay);
   const setDelay = useReaderSettings((state) => state.setNextChapterDelay);
+  const tapLayout = useReaderSettings((state) => state.tapLayout);
+  const setTapLayout = useReaderSettings((state) => state.setTapLayout);
 
   return (
     <BottomSheet
@@ -102,6 +114,57 @@ export function SettingsSheet({
               onChange={setDelay}
             />
           </div>
+        </Section>
+
+        <Section title="Focus Mode">
+          <p className="flex items-start gap-2 text-xs text-muted">
+            <Focus className="mt-px size-4 shrink-0 text-accent" />
+            <span>
+              Nyalakan lewat tombol di kanan bar bawah. Selama aktif, ketuk
+              layar untuk menggulir. Swipe tetap jalan seperti biasa.
+            </span>
+          </p>
+
+          <div
+            aria-label="Area ketuk"
+            className="grid grid-cols-3 gap-2"
+            role="radiogroup"
+          >
+            {Object.values(TapLayout).map((layout) => {
+              const checked = layout === tapLayout;
+
+              return (
+                <button
+                  key={layout}
+                  aria-checked={checked}
+                  className={cn(
+                    'flex flex-col items-center gap-2 rounded-xl border p-3 text-xs font-medium transition-colors',
+                    checked
+                      ? 'border-accent bg-amber-soft text-accent'
+                      : 'border-border bg-amber-soft/30 hover:bg-amber-soft/60',
+                  )}
+                  role="radio"
+                  type="button"
+                  onClick={() => setTapLayout(layout)}
+                >
+                  <TapLayoutDiagram className="h-24 w-auto" layout={layout} />
+                  {TAP_LAYOUT_LABEL[layout]}
+                </button>
+              );
+            })}
+          </div>
+
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-1 text-xs text-muted">
+            <li className="flex items-center gap-1.5">
+              <ChevronUp className="size-3.5 text-accent" /> naik
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Menu className="size-3.5" /> tampilkan bar
+            </li>
+            <li className="flex items-center gap-1.5">
+              <ChevronDown className="size-3.5 text-accent" /> turun
+            </li>
+          </ul>
         </Section>
       </div>
     </BottomSheet>

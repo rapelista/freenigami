@@ -23,6 +23,22 @@ export const AUTO_SCROLL_SPEED_LABEL: Record<AutoScrollSpeed, string> = {
   [AutoScrollSpeed.FLASH]: 'Kilat',
 };
 
+/** How Focus Mode splits the screen into tap zones. */
+export enum TapLayout {
+  /** Top: up, middle: show bars, bottom: down. */
+  VERTICAL = 'vertical',
+  /** Left: up, centre: show bars, right: down. */
+  HORIZONTAL = 'horizontal',
+  /** Everywhere: down, except a centre band that shows the bars. */
+  DOWN = 'down',
+}
+
+export const TAP_LAYOUT_LABEL: Record<TapLayout, string> = {
+  [TapLayout.VERTICAL]: 'Atas/Bawah',
+  [TapLayout.HORIZONTAL]: 'Kiri/Kanan',
+  [TapLayout.DOWN]: 'Semua turun',
+};
+
 /** Delay before auto-advancing to the next chapter, in seconds. */
 export const NEXT_CHAPTER_DELAYS = [0, 3, 5] as const;
 
@@ -35,12 +51,17 @@ interface ReaderSettingsStore {
   speed: AutoScrollSpeed;
   infinityChapter: boolean;
   nextChapterDelay: NextChapterDelay;
+  /** Taps on the page scroll it (by `tapLayout`) instead of toggling the bars. */
+  focusMode: boolean;
+  tapLayout: TapLayout;
   /** seriesId -> chapterIds the user has opened. */
   history: Record<string, string[]>;
 
   setSpeed: (speed: AutoScrollSpeed) => void;
   setInfinityChapter: (enabled: boolean) => void;
   setNextChapterDelay: (delay: NextChapterDelay) => void;
+  setFocusMode: (enabled: boolean) => void;
+  setTapLayout: (layout: TapLayout) => void;
   markRead: (seriesId: string, chapterId: string) => void;
 }
 
@@ -50,11 +71,15 @@ export const useReaderSettings = create<ReaderSettingsStore>()(
       speed: AutoScrollSpeed.SLOW,
       infinityChapter: true,
       nextChapterDelay: 3,
+      focusMode: false,
+      tapLayout: TapLayout.VERTICAL,
       history: {},
 
       setSpeed: (speed) => set({ speed }),
       setInfinityChapter: (infinityChapter) => set({ infinityChapter }),
       setNextChapterDelay: (nextChapterDelay) => set({ nextChapterDelay }),
+      setFocusMode: (focusMode) => set({ focusMode }),
+      setTapLayout: (tapLayout) => set({ tapLayout }),
       markRead: (seriesId, chapterId) =>
         set((state) => {
           const read = state.history[seriesId] ?? [];
