@@ -3,6 +3,7 @@
 import {
   ChevronDown,
   ChevronUp,
+  ChevronsUp,
   Focus,
   Infinity as InfinityIcon,
   Menu,
@@ -42,6 +43,12 @@ export function SettingsSheet({
   const setDelay = useReaderSettings((state) => state.setNextChapterDelay);
   const tapLayout = useReaderSettings((state) => state.tapLayout);
   const setTapLayout = useReaderSettings((state) => state.setTapLayout);
+  const scrollUpShowsBars = useReaderSettings(
+    (state) => state.scrollUpShowsBars,
+  );
+  const setScrollUpShowsBars = useReaderSettings(
+    (state) => state.setScrollUpShowsBars,
+  );
 
   return (
     <BottomSheet
@@ -74,26 +81,11 @@ export function SettingsSheet({
                 Abis chapter ini, lanjut sendiri ke chapter berikutnya
               </p>
             </div>
-            <button
-              aria-checked={infinityChapter}
-              aria-labelledby="infinity-chapter-label"
-              className={cn(
-                'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                infinityChapter ? 'bg-accent' : 'bg-surface-tertiary',
-              )}
-              role="switch"
-              type="button"
-              onClick={() => setInfinityChapter(!infinityChapter)}
-            >
-              <span
-                className={cn(
-                  'absolute top-1 size-4 rounded-full transition-all',
-                  infinityChapter
-                    ? 'left-6 bg-accent-foreground'
-                    : 'left-1 bg-foreground',
-                )}
-              />
-            </button>
+            <Switch
+              checked={infinityChapter}
+              labelledBy="infinity-chapter-label"
+              onChange={setInfinityChapter}
+            />
           </div>
 
           <div
@@ -125,6 +117,25 @@ export function SettingsSheet({
             </span>
           </p>
 
+          <div className="flex items-center gap-3 py-1">
+            <ChevronsUp className="size-5 shrink-0 text-accent" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold" id="scroll-up-bars-label">
+                Scroll atas untuk menampilkan toolbar
+              </p>
+              <p className="text-xs text-muted">
+                {scrollUpShowsBars
+                  ? 'Area ketuk jadi lebih luas, tanpa zona toolbar'
+                  : 'Toolbar muncul lewat ketuk zona tengah'}
+              </p>
+            </div>
+            <Switch
+              checked={scrollUpShowsBars}
+              labelledBy="scroll-up-bars-label"
+              onChange={setScrollUpShowsBars}
+            />
+          </div>
+
           <div
             aria-label="Area ketuk"
             className="grid grid-cols-3 gap-2"
@@ -147,7 +158,11 @@ export function SettingsSheet({
                   type="button"
                   onClick={() => setTapLayout(layout)}
                 >
-                  <TapLayoutDiagram className="h-24 w-auto" layout={layout} />
+                  <TapLayoutDiagram
+                    className="h-24 w-auto"
+                    layout={layout}
+                    scrollUpShowsBars={scrollUpShowsBars}
+                  />
                   {TAP_LAYOUT_LABEL[layout]}
                 </button>
               );
@@ -158,9 +173,11 @@ export function SettingsSheet({
             <li className="flex items-center gap-1.5">
               <ChevronUp className="size-3.5 text-accent" /> naik
             </li>
-            <li className="flex items-center gap-1.5">
-              <Menu className="size-3.5" /> tampilkan bar
-            </li>
+            {!scrollUpShowsBars && (
+              <li className="flex items-center gap-1.5">
+                <Menu className="size-3.5" /> tampilkan toolbar
+              </li>
+            )}
             <li className="flex items-center gap-1.5">
               <ChevronDown className="size-3.5 text-accent" /> turun
             </li>
@@ -168,6 +185,37 @@ export function SettingsSheet({
         </Section>
       </div>
     </BottomSheet>
+  );
+}
+
+function Switch({
+  checked,
+  labelledBy,
+  onChange,
+}: {
+  checked: boolean;
+  labelledBy: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      aria-checked={checked}
+      aria-labelledby={labelledBy}
+      className={cn(
+        'relative h-6 w-11 shrink-0 rounded-full transition-colors',
+        checked ? 'bg-accent' : 'bg-surface-tertiary',
+      )}
+      role="switch"
+      type="button"
+      onClick={() => onChange(!checked)}
+    >
+      <span
+        className={cn(
+          'absolute top-1 size-4 rounded-full transition-all',
+          checked ? 'left-6 bg-accent-foreground' : 'left-1 bg-foreground',
+        )}
+      />
+    </button>
   );
 }
 

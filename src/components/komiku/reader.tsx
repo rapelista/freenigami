@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  createScrollUpWatcher,
   FocusModeButton,
   handleReaderTap,
 } from '~/components/read/[seriesId]/[chapterId]/focus-mode';
@@ -128,14 +129,16 @@ export function KomikuReader({
       handleReaderTap(event, setVisible);
     };
 
+    const scrolledUp = createScrollUpWatcher();
     let lastScrollY = window.scrollY;
 
     const handleScroll = () => {
       const y = window.scrollY;
+      const swipedUp = scrolledUp(y);
       const nearBottom =
         window.innerHeight + y >= document.documentElement.scrollHeight - 200;
 
-      if (nearBottom || y < 80) setVisible(true);
+      if (nearBottom || y < 80 || swipedUp) setVisible(true);
       else if (y > lastScrollY + 4) setVisible(false);
 
       lastScrollY = y;

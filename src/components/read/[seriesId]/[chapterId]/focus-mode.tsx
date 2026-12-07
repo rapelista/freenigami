@@ -18,8 +18,16 @@ interface Zone {
   h: number;
 }
 
-/** The tap zones of each layout, top-to-bottom / left-to-right. */
-const ZONES: Record<TapLayout, Zone[]> = {
+/** Upward swipe (px) that brings the bars back, when that is enabled. */
+const SCROLL_UP_SHOW_PX = 48;
+/** How long a tap's smooth scroll runs, so it isn't taken for a swipe. */
+const TAP_SCROLL_MS = 700;
+
+/**
+ * The tap zones of each layout, top-to-bottom / left-to-right, with a
+ * centre zone that shows the bars.
+ */
+const ZONES_WITH_BARS: Record<TapLayout, Zone[]> = {
   [TapLayout.VERTICAL]: [
     { action: 'up', x: 0, y: 0, w: 1, h: 0.25 },
     { action: 'bars', x: 0, y: 0.25, w: 1, h: 0.15 },
@@ -37,11 +45,31 @@ const ZONES: Record<TapLayout, Zone[]> = {
   ],
 };
 
-function tapAction(layout: TapLayout, event: MouseEvent): TapAction {
+/** The same layouts when scrolling up shows the bars: no centre zone. */
+const ZONES_SCROLL_UP: Record<TapLayout, Zone[]> = {
+  [TapLayout.VERTICAL]: [
+    { action: 'up', x: 0, y: 0, w: 1, h: 0.3 },
+    { action: 'down', x: 0, y: 0.3, w: 1, h: 0.7 },
+  ],
+  [TapLayout.HORIZONTAL]: [
+    { action: 'up', x: 0, y: 0, w: 0.5, h: 1 },
+    { action: 'down', x: 0.5, y: 0, w: 0.5, h: 1 },
+  ],
+  [TapLayout.DOWN]: [{ action: 'down', x: 0, y: 0, w: 1, h: 1 }],
+};
+
+function zonesFor(layout: TapLayout, scrollUpShowsBars: boolean) {
+  return (scrollUpShowsBars ? ZONES_SCROLL_UP : ZONES_WITH_BARS)[layout];
+}
+
+/** Until when the page is scrolling because of a tap (performance.now()). */
+let tapScrollUntil = 0;
+
+function tapAction(zones: Zone[], event: MouseEvent): TapAction {
   const x = event.clientX / window.innerWidth;
   const y = event.clientY / window.innerHeight;
 
-  const zone = ZONES[layout].find(
+  const zone = zones.find(
     (z) => x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h,
   );
 
@@ -56,8 +84,11 @@ export function handleReaderTap(
   event: MouseEvent,
   setVisible: (update: (visible: boolean) => boolean) => void,
 ) {
-  const { focusMode, tapLayout } = useReaderSettings.getState();
-  const action = focusMode ? tapAction(tapLayout, event) : 'bars';
+  const { focusMode, tapLayout, scrollUpShowsBars } =
+    useReaderSettings.getState();
+  const action = focusMode
+    ? tapAction(zonesFor(tapLayout, scrollUpShowsBars), event)
+    : 'bars';
 
   if (action === 'bars') {
     setVisible((value) => !value);
@@ -67,10 +98,43 @@ export function handleReaderTap(
 
   const distance = window.innerHeight * SCROLL_SHARE;
 
+  tapScrollUntil = performance.now() + TAP_SCROLL_MS;
+
   window.scrollBy({
     top: action === 'up' ? -distance : distance,
     behavior: 'smooth',
   });
+}
+
+/**
+ * Watches scroll positions (call it from a scroll listener) and returns
+ * true once the reader has swiped up far enough to bring the bars back,
+ * when Focus Mode is on with "scroll up shows the toolbar". Scrolling
+ * caused by a tap zone never counts.
+ */
+export function createScrollUpWatcher() {
+  let anchor = window.scrollY;
+
+  return (y: number) => {
+    const { focusMode, scrollUpShowsBars } = useReaderSettings.getState();
+
+    if (!focusMode || !scrollUpShowsBars || performance.now() < tapScrollUntil) {
+      anchor = y;
+
+      return false;
+    }
+
+    // Track the lowest point reached; measure the climb back from there.
+    if (y > anchor) anchor = y;
+
+    if (anchor - y >= SCROLL_UP_SHOW_PX) {
+      anchor = y;
+
+      return true;
+    }
+
+    return false;
+  };
 }
 
 /** Toggles Focus Mode; sits right of the bottom bar's centred pill. */
@@ -137,16 +201,19 @@ function ZoneIcon({ action, cx, cy }: { action: TapAction; cx: number; cy: numbe
 
 /**
  * A small phone showing where each tap goes in a Focus Mode layout:
- * ▲ scrolls up, ☰ shows the bars, ▼ scrolls down.
+ * ▲ scrolls up, ☰ shows the bars (only without "scroll up shows the
+ * toolbar"), ▼ scrolls down.
  */
 export function TapLayoutDiagram({
   layout,
+  scrollUpShowsBars,
   className,
 }: {
   layout: TapLayout;
+  scrollUpShowsBars: boolean;
   className?: string;
 }) {
-  const zones = ZONES[layout];
+  const zones = zonesFor(layout, scrollUpShowsBars);
   const clipId = useId();
 
   return (

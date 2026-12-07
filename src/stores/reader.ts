@@ -54,6 +54,8 @@ interface ReaderSettingsStore {
   /** Taps on the page scroll it (by `tapLayout`) instead of toggling the bars. */
   focusMode: boolean;
   tapLayout: TapLayout;
+  /** In Focus Mode, swiping up shows the bars (no centre tap zone then). */
+  scrollUpShowsBars: boolean;
   /** seriesId -> chapterIds the user has opened. */
   history: Record<string, string[]>;
 
@@ -62,6 +64,7 @@ interface ReaderSettingsStore {
   setNextChapterDelay: (delay: NextChapterDelay) => void;
   setFocusMode: (enabled: boolean) => void;
   setTapLayout: (layout: TapLayout) => void;
+  setScrollUpShowsBars: (enabled: boolean) => void;
   markRead: (seriesId: string, chapterId: string) => void;
 }
 
@@ -73,6 +76,7 @@ export const useReaderSettings = create<ReaderSettingsStore>()(
       nextChapterDelay: 3,
       focusMode: false,
       tapLayout: TapLayout.VERTICAL,
+      scrollUpShowsBars: false,
       history: {},
 
       setSpeed: (speed) => set({ speed }),
@@ -80,6 +84,7 @@ export const useReaderSettings = create<ReaderSettingsStore>()(
       setNextChapterDelay: (nextChapterDelay) => set({ nextChapterDelay }),
       setFocusMode: (focusMode) => set({ focusMode }),
       setTapLayout: (tapLayout) => set({ tapLayout }),
+      setScrollUpShowsBars: (scrollUpShowsBars) => set({ scrollUpShowsBars }),
       markRead: (seriesId, chapterId) =>
         set((state) => {
           const read = state.history[seriesId] ?? [];

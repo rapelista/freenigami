@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChapterBookmark } from '~/components/read/[seriesId]/[chapterId]/bookmark';
 import { ChapterListSheet } from '~/components/read/[seriesId]/[chapterId]/chapter-list-sheet';
 import {
+  createScrollUpWatcher,
   FocusModeButton,
   handleReaderTap,
 } from '~/components/read/[seriesId]/[chapterId]/focus-mode';
@@ -107,15 +108,17 @@ export default function Layout({ children }: React.PropsWithChildren) {
       handleReaderTap(event, setVisible);
     };
 
+    const scrolledUp = createScrollUpWatcher();
     let lastScrollY = window.scrollY;
 
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
+      const swipedUp = scrolledUp(currentScrollY);
       const nearBottom =
         window.innerHeight + currentScrollY >=
         document.documentElement.scrollHeight - 200;
 
-      if (nearBottom || currentScrollY < 80) {
+      if (nearBottom || currentScrollY < 80 || swipedUp) {
         setVisible(true);
       } else if (currentScrollY > lastScrollY + 4) {
         setVisible(false);
