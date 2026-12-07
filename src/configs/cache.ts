@@ -55,7 +55,6 @@ const PROCEDURE_TIERS: Record<string, CacheTier> = {
   'komiku.series': 'detail',
   'komiku.chapter': 'chapter',
 
-  'anime.list': 'feed',
   'anime.hero': 'feed',
   'anime.latestEpisodes': 'feed',
   'anime.home': 'feed',

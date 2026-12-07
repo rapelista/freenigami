@@ -247,7 +247,7 @@ Router tRPC baru `komiku` di `src/trpc/router/komiku.ts`, didaftarkan di
   (`KomikuCard { id, title, thumbnail, cover, score: number|null, type, concept, latestChapter, updatedAgo }`):
   unescape entity HTML, `trim()` tanggal, `score` jadi angka atau `null`.
 - `getJson` menerima `next: { revalidate }` lewat `init` yang sudah ada.
-- Route uji `/api/komiku/check` dihapus setelah fitur ini rilis.
+- Route uji `/api/komiku/check` sudah dihapus (2026-12-07).
 
 ## 10. Diputuskan pembangun
 

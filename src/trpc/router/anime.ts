@@ -13,7 +13,7 @@ import {
   getRecommendations,
   getSimilar,
 } from '~/services/anime/catalog';
-import { getAnimeList, getStreamSources } from '~/services/anime/mikonime';
+import { getStreamSources } from '~/services/anime/mikonime';
 import { appProcedure, router } from '~/trpc/init';
 
 /** Upstream failures surface as 502 without leaking the source's name. */
@@ -47,28 +47,6 @@ async function detailOrThrow(slug: string) {
 }
 
 export const animeRouter = router({
-  /** Infinite list for the old /anime playground; `cursor` is the offset. */
-  list: appProcedure
-    .input(
-      z.object({
-        cursor: z.number().int().min(0).nullish(),
-        limit: z.number().int().min(1).max(60).default(30),
-      }),
-    )
-    .query(async ({ input }) => {
-      try {
-        return await getAnimeList({
-          offset: input.cursor ?? 0,
-          limit: input.limit,
-        });
-      } catch (e) {
-        throw new TRPCError({
-          code: 'BAD_GATEWAY',
-          message: e instanceof Error ? e.message : 'mikonime unavailable',
-        });
-      }
-    }),
-
   /** Hand-picked spotlight titles. */
   hero: appProcedure.query(() => upstream(getHeroAnime)),
 
