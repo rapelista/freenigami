@@ -164,10 +164,8 @@ export default function Layout({ children }: React.PropsWithChildren) {
       <header
         ref={topBarRef}
         className={cn(
-          // Floats 8px below the top edge: a bar touching it makes iOS 26 Safari
-          // paint a solid status-bar area instead of its see-through glass.
-          'fixed inset-x-2 top-2 z-40 mx-auto max-w-6xl rounded-2xl border border-border bg-background/90 backdrop-blur transition-all duration-300',
-          !visible && '-translate-y-[calc(100%+1rem)] opacity-0',
+          'fixed inset-x-0 top-0 z-40 border-b border-border bg-background/90 backdrop-blur transition-transform duration-300',
+          !visible && '-translate-y-full',
         )}
       >
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3">
