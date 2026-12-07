@@ -242,7 +242,7 @@ function Updates() {
     useInfiniteQuery(
       trpc.komiku.list.infiniteQueryOptions(
         {
-          orderby: 'update',
+          orderby: 'modified',
           tipe: update === 'all' ? undefined : update,
         },
         {

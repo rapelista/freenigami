@@ -97,11 +97,19 @@ export interface KomikuChapter {
 /* Explore                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The only orderings the API really has. `modified` is what komiku.org's
+ * pustaka uses for "Chapter Terbaru". Beware `orderby=update`: the server
+ * doesn't know it and serves a stale cached copy of that URL. `date` and
+ * any other value just fall back to `modified`, so there is no "newly
+ * added" order.
+ */
 export const KOMIKU_SORT_OPTIONS = [
-  { value: 'update', label: 'Update terbaru' },
+  { value: 'modified', label: 'Update terbaru' },
   { value: 'popular', label: 'Paling populer' },
-  { value: 'date', label: 'Baru ditambahkan' },
 ] as const;
+
+export const KOMIKU_SORT_VALUES = KOMIKU_SORT_OPTIONS.map((o) => o.value);
 
 export type KomikuSort = (typeof KOMIKU_SORT_OPTIONS)[number]['value'];
 

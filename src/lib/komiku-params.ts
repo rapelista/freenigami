@@ -11,7 +11,7 @@ export const komikuExploreParsers = {
   ...searchParser,
   orderby: parseAsStringLiteral(
     KOMIKU_SORT_OPTIONS.map((option) => option.value),
-  ).withDefault('update'),
+  ).withDefault('modified'),
   tipe: parseAsString,
   statusmanga: parseAsString,
   genreutama: parseAsString,

@@ -9,7 +9,7 @@ import type {
   KomikuSeries,
   KomikuTermOption,
 } from '~/lib/komiku';
-import { KOMIKU_STATUS_OPTIONS } from '~/lib/komiku';
+import { KOMIKU_SORT_VALUES, KOMIKU_STATUS_OPTIONS } from '~/lib/komiku';
 import {
   getCategoryList,
   getChapter,
@@ -98,6 +98,15 @@ function moreQuery(more: string | null) {
   try {
     const query = Object.fromEntries(new URL(more).searchParams);
 
+    // e.g. the "Baru" row links to `?orderby=date`, an order the list
+    // endpoint can't actually give; a "Lihat semua" there would mislead.
+    if (
+      query.orderby &&
+      !(KOMIKU_SORT_VALUES as readonly string[]).includes(query.orderby)
+    ) {
+      return null;
+    }
+
     return Object.keys(query).length ? query : null;
   } catch {
     return null;
@@ -123,7 +132,7 @@ function badGateway(error: unknown): never {
 }
 
 const filterInput = z.object({
-  orderby: z.enum(['update', 'popular', 'date']).optional(),
+  orderby: z.enum(['modified', 'popular']).optional(),
   tipe: z.string().optional(),
   statusmanga: z.string().optional(),
   genreutama: z.string().optional(),

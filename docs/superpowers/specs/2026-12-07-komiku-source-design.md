@@ -44,8 +44,8 @@ Diambil dari HTML komiku.org (2026-12-07) dan dicek ke API live.
 | Peringkat Komiku (Harian/Mingguan) | — tidak ada di API | ⚠️ diganti "Populer" (`manga/?orderby=popular`); dipastikan: tidak ada `?content=` atau `orderby` untuk peringkat, dan HTML komiku.org hanya memuat slug, bukan id API |
 | Komiku Translate "Wajib Dibaca" | `homepage.recommendation` (8) | ✅ |
 | HOT | `homepage.hot` (8) | ✅ |
-| Baca Komik Terbaru | `manga/?orderby=update` (15/hal) | ✅ dengan load more |
-| Baru Ditambahkan (Semua/Manga/Manhwa/Manhua) | `manga/?orderby=date&tipe=…` | ✅ |
+| Baca Komik Terbaru | `manga/?orderby=modified` (15/hal) | ✅ dengan load more |
+| Baru Ditambahkan (Semua/Manga/Manhwa/Manhua) | `manga/?orderby=date&tipe=…` | ⛔ `date` tidak benar-benar mengurutkan; hanya 8 item dari `homepage.status.baru` |
 | Baris genre (Isekai, Fantasy, …) | `homepage.genre` (key dinamis) | ✅ lewati yang `data` kosong (live: `isekai` kosong) |
 | Tamat / Baru | `homepage.status` (`end`, `baru`) | ✅ |
 | Daftar Komik A–Z | `?content=mangalist` | ⏸ tersedia, ditunda |
@@ -53,9 +53,12 @@ Diambil dari HTML komiku.org (2026-12-07) dan dicek ke API live.
 | Pembaca chapter | `?content=chapter&id=` | ✅ |
 
 Hasil probe API yang membentuk rancangan:
-- `orderby` yang benar-benar berpengaruh: `update` (default), `popular`,
-  `date` (baru ditambahkan). `title`, `rating`, `views`, `daily`, `weekly`
-  diabaikan server.
+- `orderby` yang benar-benar ada: `modified` (= default tanpa param, sama
+  dengan "Chapter Terbaru" di komiku.org/pustaka) dan `popular`.
+  **Jangan pakai `orderby=update`**: server tidak mengenalnya dan menyajikan
+  salinan ter-cache yang basi (berjam-jam). `date` dan nilai lain jatuh ke
+  `modified`, jadi urutan "baru ditambahkan" tidak tersedia; baris "Baru" di
+  beranda tetap tampil, tanpa "Lihat semua".
 - `statusmanga` yang berisi data: `ongoing`, `end`, `completed`, `hiatus`
   (`on-going` hanya 2 judul, `berjalan` kosong). Tampilkan empat itu saja.
 - Pencarian `?s=` **mengabaikan semua filter**. Explore harus menonaktifkan
@@ -128,7 +131,7 @@ Update Terbaru         [Semua] [Manga] [Manhwa] [Manhua]
  ┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐  grid 2/3/4/6 kolom, gaya Latest
  │▮ ││▮ ││▮ ││▮ ││▮ ││▮ │  kartu: judul, "Fantasi", tombol
  └──┘└──┘└──┘└──┘└──┘└──┘  "Chapter 113 · 3 jam lalu" → reader
-        [ Muat lebih banyak ]  manga/?orderby=update&tipe=…
+        [ Muat lebih banyak ]  manga/?orderby=modified&tipe=…
 
 Fantasi · Petualangan · Tamat · Baru         (satu carousel per key
  ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ →                            dari genre{} + status{},
@@ -166,8 +169,7 @@ grid 15/halaman, kartu sama dengan "Update Terbaru"
 
 - **Pencarian** (`q`) → `?s=`. Bila `q` terisi, tombol Filter dan Urutkan
   dinonaktifkan dengan keterangan "Filter tidak berlaku saat mencari".
-- **Urutkan** (`orderby`): Update terbaru (`update`), Populer (`popular`),
-  Baru ditambahkan (`date`).
+- **Urutkan** (`orderby`): Update terbaru (`modified`), Populer (`popular`).
 - **Filter** (sheet yang sama gayanya dengan toolbar sekarang), nilai dari
   `categorylist` (cache 1 hari), kecuali status yang dikurasi:
   - Tipe: Manga, Manhwa, Manhua (`chapter` dibuang)
