@@ -14,6 +14,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { preconnect } from 'react-dom';
 
 import { Carousel, CarouselItem } from '~/components/ui/carousel';
 import { LoadMore } from '~/components/ui/load-more';
@@ -38,6 +39,9 @@ const CHAPTER_STEP = 50;
 const EMPTY: string[] = [];
 
 export function KomikuSeriesDetail({ id }: { id: number }) {
+  // The cover is the LCP image; open its connection before the data lands.
+  preconnect('https://thumbnail.komiku.org');
+
   const { data, isLoading, isError, refetch } = useQuery(
     trpc.komiku.series.queryOptions({ id }),
   );
@@ -61,7 +65,7 @@ export function KomikuSeriesDetail({ id }: { id: number }) {
   return (
     <div className="space-y-8">
       <Header data={data} isLoading={isLoading} />
-      {data && <Chapters series={data} />}
+      {data ? <Chapters series={data} /> : <ChaptersSkeleton />}
       {data && data.related.length > 0 && (
         <section className="space-y-4">
           <h2 className="text-lg font-bold">Komik Serupa</h2>
@@ -180,6 +184,13 @@ function Header({
             <Play className="size-4 fill-current" />
             Mulai baca
           </Link>
+
+          {isLoading && (
+            <>
+              <Skeleton className="h-10 rounded-xl" />
+              <Skeleton className="h-10 rounded-xl" />
+            </>
+          )}
 
           {data?.latestChapter && (
             <Link
@@ -309,7 +320,7 @@ function Header({
                 <img
                   key={url}
                   alt="Pratinjau"
-                  className="h-28 shrink-0 rounded-lg object-cover"
+                  className="aspect-video h-28 shrink-0 rounded-lg object-cover"
                   loading="lazy"
                   src={komikuImage(url, 400, 225)}
                 />
@@ -319,6 +330,20 @@ function Header({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Same footprint as the chapter list, so nothing below it jumps. */
+function ChaptersSkeleton() {
+  return (
+    <section aria-hidden className="space-y-4">
+      <Skeleton className="h-7 w-48 rounded-lg" />
+      <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 12 }, (_, i) => (
+          <Skeleton key={i} className="h-10 rounded-lg" />
+        ))}
+      </div>
+    </section>
   );
 }
 

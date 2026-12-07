@@ -5,11 +5,11 @@ import { BookmarkList } from '~/components/(panel)/bookmark/list';
 import { BookmarkTabs } from '~/components/(panel)/bookmark/tabs';
 import { KomikuBookmarks } from '~/components/komiku/bookmarks';
 import { SourceSwitch } from '~/components/source-switch';
-import { SourceTabs } from '~/components/source-tabs';
+import { SourceTabs, SourceTabsFallback } from '~/components/source-tabs';
 
 export default function Page() {
   return (
-    <main className="mx-auto max-w-6xl space-y-8 px-4 py-6">
+    <main className="mx-auto min-h-svh max-w-6xl space-y-8 px-4 py-6">
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-surface-foreground/10">
@@ -24,7 +24,7 @@ export default function Page() {
         </div>
       </div>
 
-      <Suspense>
+      <Suspense fallback={<SourceTabsFallback basePath="/bookmarks" />}>
         <SourceTabs basePath="/bookmarks" />
       </Suspense>
 

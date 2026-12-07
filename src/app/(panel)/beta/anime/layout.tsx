@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import { Suspense } from 'react';
 
-import { AnimeSubNav } from '~/components/anime-beta/sub-nav';
+import { AnimeSubNav, AnimeSubNavFallback } from '~/components/anime-beta/sub-nav';
 
 export const metadata: Metadata = {
   title: { template: '%s · Anime', default: 'Anime' },
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5">
-      <Suspense>
+      <Suspense fallback={<AnimeSubNavFallback />}>
         <AnimeSubNav />
       </Suspense>
       {children}

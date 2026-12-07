@@ -23,6 +23,9 @@ interface ReaderAutomationOptions {
 }
 
 function isAtEnd() {
+  // Pages are still being revealed (see `usePageReveal`).
+  if (document.querySelector('[data-pages-pending]')) return false;
+
   const { scrollHeight } = document.documentElement;
 
   // Ignore pages that are still too short (images not loaded yet) or that

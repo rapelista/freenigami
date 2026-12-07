@@ -20,9 +20,22 @@ const ITEMS = [
 
 /** Section navigation + search, shown above every /beta/anime page. */
 export function AnimeSubNav() {
-  const pathname = usePathname();
   const params = useSearchParams();
-  const airing = params.get('status') === 'airing';
+
+  return <SubNav airing={params.get('status') === 'airing'} />;
+}
+
+/**
+ * The same nav for the static HTML, before search params are known (the
+ * Suspense fallback of `AnimeSubNav`): it keeps the nav's space so the
+ * page doesn't jump down once it hydrates.
+ */
+export function AnimeSubNavFallback() {
+  return <SubNav airing={false} />;
+}
+
+function SubNav({ airing }: { airing: boolean }) {
+  const pathname = usePathname();
 
   const isActive = (label: (typeof ITEMS)[number]['label']) => {
     switch (label) {

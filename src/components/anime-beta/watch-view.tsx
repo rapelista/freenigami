@@ -56,7 +56,7 @@ export function AnimeWatchView({
   const next = list[index + 1];
 
   return (
-    <main className="space-y-6">
+    <main className="min-h-svh space-y-6">
       <title>{`${anime.title} Episode ${current.number} · Anime`}</title>
       <WatchTracker
         episode={current.number}
@@ -103,7 +103,11 @@ export function AnimeWatchView({
               title={`${anime.title} · Episode ${current.number}`}
             />
           ) : (
-            <Skeleton className="aspect-video w-full rounded-xl" />
+            // Player plus the server picker that <Watch> puts under it.
+            <div className="flex flex-col gap-4">
+              <Skeleton className="aspect-video w-full rounded-xl" />
+              <Skeleton className="h-40 w-full rounded-xl" />
+            </div>
           )}
 
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -172,14 +176,27 @@ export function AnimeWatchView({
   );
 }
 
+/**
+ * Mirrors the loaded layout (breadcrumb, player, server picker, title row,
+ * synopsis, episode list) and fills the screen, so neither the content nor
+ * the footer jumps when the data lands.
+ */
 function WatchSkeleton() {
   return (
-    <main className="flex flex-col gap-6 pt-10 lg:flex-row">
-      <div className="flex-1 space-y-4">
-        <Skeleton className="aspect-video w-full rounded-xl" />
-        <Skeleton className="h-6 w-1/3 rounded-md" />
+    <main className="min-h-svh space-y-6">
+      <Skeleton className="h-5 w-64 max-w-full rounded-md" />
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <Skeleton className="aspect-video w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-1/3 rounded-md" />
+            <Skeleton className="h-5 w-1/4 rounded-md" />
+          </div>
+          <Skeleton className="h-28 w-full rounded-xl" />
+        </div>
+        <Skeleton className="h-96 rounded-xl lg:w-80" />
       </div>
-      <Skeleton className="h-96 rounded-xl lg:w-80" />
     </main>
   );
 }

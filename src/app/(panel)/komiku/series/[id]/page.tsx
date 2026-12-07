@@ -20,7 +20,7 @@ export default async function Page({
   if (!Number.isInteger(id) || id <= 0) notFound();
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
+    <main className="mx-auto min-h-svh max-w-6xl px-4 py-6">
       <KomikuSeriesDetail id={id} />
     </main>
   );

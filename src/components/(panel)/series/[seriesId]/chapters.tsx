@@ -33,6 +33,29 @@ function releaseLabel(date: string) {
   }).format(new Date(date))}`;
 }
 
+/**
+ * `SeriesChapters` as it first loads, for the static HTML before the
+ * search params are known (its Suspense fallback): it holds the section's
+ * space so the footer doesn't show and then jump away once it hydrates.
+ */
+export function SeriesChaptersFallback() {
+  return (
+    <section aria-hidden className="space-y-4 border-t border-border pt-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <Skeleton className="h-8 w-28 rounded-lg" />
+        <Skeleton className="ml-auto h-9 w-full rounded-lg sm:w-80" />
+      </div>
+      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        {Array.from({ length: 12 }, (_, i) => (
+          <li key={i}>
+            <Skeleton className="h-20 rounded-xl" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function SeriesChapters({ seriesId }: SeriesChaptersProps) {
   const [{ search, order }, setParams] = useQueryStates({
     ...searchParser,

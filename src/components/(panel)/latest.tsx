@@ -32,6 +32,41 @@ const PAGE_SIZE = 24;
 
 const PUBLISH_TYPES = Object.values(PublishType) as string[];
 
+const GRID =
+  'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6';
+
+function skeletonCards() {
+  return Array.from({ length: PAGE_SIZE }, (_, i) => (
+    <div key={i} className="overflow-hidden rounded-xl bg-surface">
+      <Skeleton className="aspect-[3/4] w-full rounded-none" />
+      <div className="space-y-2 p-2.5">
+        <Skeleton className="h-4 w-3/4 rounded-md" />
+        <Skeleton className="h-7 w-full rounded-md" />
+        <Skeleton className="h-7 w-full rounded-md" />
+      </div>
+    </div>
+  ));
+}
+
+/**
+ * `Latest` as it first loads, for the static HTML before `?latest` is
+ * known (its Suspense fallback): it holds the section's space so the page
+ * doesn't jump once it hydrates.
+ */
+export function LatestFallback() {
+  return (
+    <div className="space-y-4">
+      <PillTabs
+        items={TABS}
+        label="Update terbaru"
+        value={PublishType.PROJECT as LatestTab}
+        onChange={() => {}}
+      />
+      <div className={GRID}>{skeletonCards()}</div>
+    </div>
+  );
+}
+
 export function Latest() {
   const [{ latest }, setParams] = useQueryStates({
     latest: parseAsStringEnum<LatestTab>([
@@ -83,18 +118,9 @@ export function Latest() {
         }}
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <div className={GRID}>
         {isLoading
-          ? Array.from({ length: PAGE_SIZE }, (_, i) => (
-              <div key={i} className="overflow-hidden rounded-xl bg-surface">
-                <Skeleton className="aspect-[3/4] w-full rounded-none" />
-                <div className="space-y-2 p-2.5">
-                  <Skeleton className="h-4 w-3/4 rounded-md" />
-                  <Skeleton className="h-7 w-full rounded-md" />
-                  <Skeleton className="h-7 w-full rounded-md" />
-                </div>
-              </div>
-            ))
+          ? skeletonCards()
           : seriesList.map((series) => (
               <article
                 key={series.manga_id}

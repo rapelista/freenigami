@@ -23,6 +23,19 @@ export const SOURCE_META: ReadonlyArray<{
 export function SourceTabs({ basePath }: { basePath: string }) {
   const [{ source }] = useQueryStates(sourceParser);
 
+  return <Tabs basePath={basePath} source={source} />;
+}
+
+/**
+ * The tabs for the static HTML, before `?source` is known (the Suspense
+ * fallback of `SourceTabs`): they hold their space so the page doesn't
+ * jump down once it hydrates.
+ */
+export function SourceTabsFallback({ basePath }: { basePath: string }) {
+  return <Tabs basePath={basePath} source="shinigami" />;
+}
+
+function Tabs({ basePath, source }: { basePath: string; source: Source }) {
   return (
     <nav
       aria-label="Sumber komik"

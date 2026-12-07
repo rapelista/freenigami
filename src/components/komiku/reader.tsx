@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { SettingsSheet } from '~/components/read/[seriesId]/[chapterId]/settings-sheet';
+import { usePageReveal } from '~/components/read/[seriesId]/[chapterId]/use-page-reveal';
 import { useReaderAutomation } from '~/components/read/[seriesId]/[chapterId]/use-reader-automation';
 import { BottomSheet } from '~/components/ui/bottom-sheet';
 import {
@@ -56,6 +57,10 @@ export function KomikuReader({
     isError,
     refetch,
   } = useQuery(trpc.komiku.chapter.queryOptions({ id: chapterId }));
+  const reveal = usePageReveal(
+    String(chapterId),
+    chapter?.images.length ?? 0,
+  );
   // Only needed for the chapter list; usually cached from the detail page.
   const { data: series } = useQuery({
     ...trpc.komiku.series.queryOptions({ id: seriesId }),
@@ -204,7 +209,10 @@ export function KomikuReader({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[720px] pb-28 pt-14">
+      <main
+        className="mx-auto w-full max-w-[720px] pb-28 pt-14"
+        data-pages-pending={reveal.complete ? undefined : ''}
+      >
         {isLoading && (
           <div className="space-y-1">
             {Array.from({ length: 3 }, (_, i) => (
@@ -229,10 +237,20 @@ export function KomikuReader({
         )}
 
         {chapter?.images.map((src, index) => (
-          <Page key={src} index={index} servers={chapter.servers} src={src} />
+          <Page
+            key={src}
+            eager={reveal.eager(index)}
+            index={index}
+            servers={chapter.servers}
+            shown={reveal.shown(index)}
+            src={src}
+            onSettled={reveal.settle}
+          />
         ))}
 
-        {chapter && <EndCard chapter={chapter} seriesId={seriesId} />}
+        {chapter && reveal.complete && (
+          <EndCard chapter={chapter} seriesId={seriesId} />
+        )}
       </main>
 
       {countdown !== null && (
@@ -353,17 +371,28 @@ export function KomikuReader({
   );
 }
 
-/** A page image that falls back to the other `chapter.server` hosts. */
+/**
+ * A page image that falls back to the other `chapter.server` hosts,
+ * revealed in order by `usePageReveal`. While it is the page being waited
+ * on it shows as a 3:4 placeholder (like the skeleton).
+ */
 function Page({
   src,
   servers,
   index,
+  shown,
+  eager,
+  onSettled,
 }: {
   src: string;
   servers: string[];
   index: number;
+  shown: boolean;
+  eager: boolean;
+  onSettled: (index: number) => void;
 }) {
   const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
   const candidates = [
     src,
@@ -382,14 +411,29 @@ function Page({
       .filter((url): url is string => !!url && url !== src),
   ];
 
+  const settled = loaded || attempt >= candidates.length;
+
   return (
     <img
       alt={`Halaman ${index + 1}`}
-      className="block w-full select-none"
+      className={cn(
+        'block w-full select-none',
+        !shown && 'hidden',
+        !settled && 'aspect-[3/4] bg-surface-secondary',
+      )}
       decoding="async"
-      loading={index < 3 ? 'eager' : 'lazy'}
+      fetchPriority={index === 0 ? 'high' : 'auto'}
+      loading={eager ? 'eager' : 'lazy'}
       src={candidates[Math.min(attempt, candidates.length - 1)]}
-      onError={() => setAttempt((value) => value + 1)}
+      onError={() => {
+        // Out of hosts: give up on this page so the ones below can show.
+        if (attempt + 1 >= candidates.length) onSettled(index);
+        setAttempt((value) => value + 1);
+      }}
+      onLoad={() => {
+        setLoaded(true);
+        onSettled(index);
+      }}
     />
   );
 }

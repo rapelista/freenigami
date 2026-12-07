@@ -46,6 +46,34 @@ interface RankedSeries {
   latest_chapter_time?: string;
 }
 
+function skeletonItems() {
+  return Array.from({ length: 6 }, (_, i) => (
+    <CarouselItem key={i}>
+      <Skeleton className="aspect-[3/4] w-full rounded-xl" />
+      <Skeleton className="mt-2 h-4 w-3/4 rounded-md" />
+    </CarouselItem>
+  ));
+}
+
+/**
+ * `Recommendation` as it first loads, for the static HTML before `?rank`
+ * is known (its Suspense fallback): it holds the section's space so the
+ * page doesn't jump once it hydrates.
+ */
+export function RecommendationFallback() {
+  return (
+    <div className="space-y-4">
+      <PillTabs
+        items={TABS}
+        label="Peringkat"
+        value={RankTab.RECOMMENDED as RankTab}
+        onChange={() => {}}
+      />
+      <Carousel label="Daftar peringkat">{skeletonItems()}</Carousel>
+    </div>
+  );
+}
+
 export function Recommendation() {
   const [tab, setTab] = useQueryState(
     'rank',
@@ -82,12 +110,7 @@ export function Recommendation() {
 
       <Carousel key={tab} label="Daftar peringkat">
         {isLoading
-          ? Array.from({ length: 6 }, (_, i) => (
-              <CarouselItem key={i}>
-                <Skeleton className="aspect-[3/4] w-full rounded-xl" />
-                <Skeleton className="mt-2 h-4 w-3/4 rounded-md" />
-              </CarouselItem>
-            ))
+          ? skeletonItems()
           : items.map((series, index) => (
               <CarouselItem key={series.manga_id}>
                 <Link

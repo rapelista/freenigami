@@ -103,6 +103,8 @@ export function SeriesDetail({ seriesId }: SeriesDetailProps) {
             Mulai baca
           </Link>
 
+          {isLoading && <Skeleton className="h-10 rounded-xl" />}
+
           {data?.latest_chapter_id && (
             <Link
               className="flex h-10 items-center justify-center gap-2 rounded-xl bg-amber-soft text-sm font-semibold transition-colors hover:bg-amber-soft/70"
