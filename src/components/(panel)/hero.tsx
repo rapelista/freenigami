@@ -20,6 +20,17 @@ const DRAG_THRESHOLD = 40;
 const stepWidth = () =>
   window.matchMedia('(min-width: 768px)').matches ? 170 : 118;
 
+export interface CoverFlowItem {
+  id: string | number;
+  title: string;
+  /** Portrait cover. */
+  image: string;
+  /** Blurred backdrop; falls back to `image`. */
+  backdrop?: string;
+  href: string;
+  rating?: number | null;
+}
+
 /**
  * Cover-flow style showcase of the most popular series.
  */
@@ -33,7 +44,30 @@ export function Hero() {
     }),
   );
 
-  const items = data?.data ?? [];
+  const items: CoverFlowItem[] = (data?.data ?? []).map((series) => ({
+    id: series.manga_id,
+    title: series.title,
+    image: proxyImage(series.cover_portrait_url || series.cover_image_url),
+    backdrop: proxyImage(series.cover_image_url || series.cover_portrait_url),
+    href: `/series/${series.manga_id}`,
+    rating: series.user_rate,
+  }));
+
+  return (
+    <CoverFlow isLoading={isLoading} items={items} label="Komik populer" />
+  );
+}
+
+/** Draggable, autoplaying cover flow shared by every source's hero. */
+export function CoverFlow({
+  items,
+  isLoading,
+  label,
+}: {
+  items: CoverFlowItem[];
+  isLoading: boolean;
+  label: string;
+}) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -99,7 +133,7 @@ export function Hero() {
 
   return (
     <section
-      aria-label="Komik populer"
+      aria-label={label}
       className={cn(
         'relative h-[300px] touch-pan-y select-none overflow-hidden rounded-2xl bg-surface md:h-[330px]',
         dragX !== null ? 'cursor-grabbing' : 'cursor-grab',
@@ -122,13 +156,11 @@ export function Hero() {
       {current && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          key={current.manga_id}
+          key={current.id}
           aria-hidden
           alt=""
           className="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-2xl"
-          src={proxyImage(
-            current.cover_image_url || current.cover_portrait_url,
-          )}
+          src={current.backdrop || current.image}
         />
       )}
       <div className="absolute inset-0 bg-linear-to-b from-background/40 via-transparent to-background/80" />
@@ -154,7 +186,7 @@ export function Hero() {
 
           return (
             <li
-              key={series.manga_id}
+              key={series.id}
               aria-hidden={hidden}
               className={cn(
                 'absolute left-1/2 top-0 w-36 -translate-y-1/2 md:w-48',
@@ -172,7 +204,7 @@ export function Hero() {
                 <Link
                   className="relative block overflow-hidden rounded-xl bg-surface shadow-2xl shadow-black/60"
                   draggable={false}
-                  href={`/series/${series.manga_id}`}
+                  href={series.href}
                 >
                   <Cover series={series} />
                   <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/50 to-transparent px-3 pb-3 pt-12">
@@ -200,16 +232,7 @@ export function Hero() {
   );
 }
 
-function Cover({
-  series,
-}: {
-  series: {
-    title: string;
-    cover_portrait_url: string;
-    cover_image_url: string;
-    user_rate: number;
-  };
-}) {
+function Cover({ series }: { series: CoverFlowItem }) {
   return (
     <div className="relative aspect-[3/4] w-full bg-surface-secondary">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -217,9 +240,11 @@ function Cover({
         alt={series.title}
         className="absolute inset-0 size-full object-cover"
         draggable={false}
-        src={proxyImage(series.cover_portrait_url || series.cover_image_url)}
+        src={series.image}
       />
-      {series.user_rate > 0 && <RatingBadge value={series.user_rate} />}
+      {!!series.rating && series.rating > 0 && (
+        <RatingBadge value={series.rating} />
+      )}
     </div>
   );
 }

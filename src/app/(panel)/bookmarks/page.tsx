@@ -3,8 +3,16 @@ import { Suspense } from 'react';
 
 import { BookmarkList } from '~/components/(panel)/bookmark/list';
 import { BookmarkTabs } from '~/components/(panel)/bookmark/tabs';
+import { KomikuBookmarks } from '~/components/komiku/bookmarks';
+import { SourceTabs } from '~/components/source-tabs';
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ source?: string }>;
+}) {
+  const { source } = await searchParams;
+
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-6">
       <div className="space-y-3">
@@ -22,12 +30,24 @@ export default function Page() {
       </div>
 
       <Suspense>
-        <BookmarkTabs />
+        <SourceTabs basePath="/bookmarks" />
       </Suspense>
 
-      <Suspense>
-        <BookmarkList />
-      </Suspense>
+      {source === 'komiku' ? (
+        <Suspense>
+          <KomikuBookmarks />
+        </Suspense>
+      ) : (
+        <>
+          <Suspense>
+            <BookmarkTabs />
+          </Suspense>
+
+          <Suspense>
+            <BookmarkList />
+          </Suspense>
+        </>
+      )}
     </main>
   );
 }

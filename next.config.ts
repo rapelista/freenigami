@@ -16,6 +16,14 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'media.mikonime.stream',
       },
+      {
+        protocol: 'https',
+        hostname: 'thumbnail.komiku.org',
+      },
+      {
+        protocol: 'https',
+        hostname: 'img.komiku.org',
+      },
     ],
     unoptimized: true,
   },

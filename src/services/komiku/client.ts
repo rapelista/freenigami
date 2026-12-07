@@ -34,14 +34,22 @@ export function decryptField<T>(field: string): T {
 export interface KomikuSeriesItem {
   id: number;
   title: string | null;
-  title_alt: string | null;
-  score: string | null;
-  date: string | null;
+  title_alt?: string | null;
+  /** Usually a string ("8.5", "-"), occasionally a number. */
+  score?: string | number | null;
+  date?: string | null;
   update_date?: string | null;
-  author: string | null;
-  total_views: string | null;
+  author?: string | null;
+  total_views?: string | null;
   thumbnail: string | null;
-  cover: string | null;
+  cover?: string | null;
+  /** Present on homepage / list items. */
+  genreutama?: KomikuTerm[] | null;
+  tipe?: KomikuTerm[] | null;
+  statusmanga?: KomikuTerm[] | null;
+  other?: KomikuTerm[] | null;
+  latest_chapter?: Omit<KomikuChapterItem, 'date'>[] | null;
+  summary?: string[] | string | null;
 }
 
 export interface KomikuTerm {
@@ -87,13 +95,11 @@ export interface KomikuSeriesDetail {
   series: KomikuSeriesItem & {
     previews: string[] | null;
     synopsis: string | null;
-    summary: string | null;
     background: string | null;
     genre: KomikuTerm[] | null;
     genreutama: KomikuTerm[] | null;
     statusmanga: KomikuTerm[] | null;
-    tipe: KomikuTerm[] | null;
-    other: KomikuTerm[] | null;
+    ratemanga: KomikuTerm[] | null;
     first_chapter: KomikuChapterItem[] | null;
     latest_chapter: KomikuChapterItem[] | null;
   };

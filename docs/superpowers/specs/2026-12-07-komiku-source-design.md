@@ -1,6 +1,6 @@
 # Rancangan: Komiku sebagai sumber kedua di Freenigami
 
-Tanggal: 2026-12-07 · Status: draf, menunggu persetujuan
+Tanggal: 2026-12-07 · Status: mockup dibangun (dev), menunggu review
 
 ## 1. Tujuan dan alasan
 
@@ -10,7 +10,7 @@ supaya judul yang tidak ada atau terlambat di Shinigami tetap bisa dibaca di
 aplikasi yang sama. Fetcher-nya sudah ada (`src/services/komiku/client.ts`) dan
 sudah terbukti jalan dari Vercel (`iad1`, semua langkah sukses).
 
-Pengguna memilih sumber lewat tab `[ikon] Freenigami` `[ikon] Komiku` di
+Pengguna memilih sumber lewat tab `[ikon] Shinigami` `[ikon] Komiku` di
 **Beranda** dan **Komik (explore)**, bentuknya pil seperti sub-nav anime.
 
 ### Sasaran
@@ -19,8 +19,12 @@ Pengguna memilih sumber lewat tab `[ikon] Freenigami` `[ikon] Komiku` di
 - Halaman detail series Komiku dan pembaca chapter Komiku.
 - Tampilan 100% gaya Freenigami (warna amber, kartu, pill tabs, carousel).
 
+- Bookmark series dan chapter Komiku (keputusan pemilik), plus tab sumber
+  di halaman Bookmark.
+
 ### Bukan sasaran (tahap ini)
-- Bookmark dan riwayat baca untuk Komiku.
+- Riwayat baca lintas halaman ("Lanjut Baca"); penanda "Sudah dibaca"
+  memakai history reader yang ada dengan kunci `komiku:<id>`.
 - Hasil Komiku di dialog pencarian Ctrl+K.
 - Katalog A–Z (`?content=mangalist`), komentar, peringkat harian/mingguan.
 
@@ -37,7 +41,7 @@ Diambil dari HTML komiku.org (2026-12-07) dan dicek ke API live.
 |---|---|---|
 | Trending (atas) | `homepage.trending` (16) | ✅ |
 | Lanjut Baca / History | lokal di browser | ⛔ butuh riwayat, di luar tahap ini |
-| Peringkat Komiku (Harian/Mingguan) | — tidak ada di API | ⚠️ diganti "Populer" (`manga/?orderby=popular`) |
+| Peringkat Komiku (Harian/Mingguan) | — tidak ada di API | ⚠️ diganti "Populer" (`manga/?orderby=popular`); dipastikan: tidak ada `?content=` atau `orderby` untuk peringkat, dan HTML komiku.org hanya memuat slug, bukan id API |
 | Komiku Translate "Wajib Dibaca" | `homepage.recommendation` (8) | ✅ |
 | HOT | `homepage.hot` (8) | ✅ |
 | Baca Komik Terbaru | `manga/?orderby=update` (15/hal) | ✅ dengan load more |
@@ -92,10 +96,10 @@ Beranda                                    Komik
   `bg-amber-soft/60`), `aria-current="page"`. Ikon 16px di kiri label.
 - State di URL: `?source=komiku`. Tanpa param = Freenigami. Pindah tab
   menghapus filter sumber lain (filter Shinigami dan Komiku berbeda).
-- Ikon: Komiku memakai favicon komiku.org (`/asset/img/ico.ico`) yang
-  **disalin ke repo** (`public/sources/komiku.png`), bukan di-hotlink.
-  Freenigami belum punya favicon. Buat ikon kecil "F" amber
-  (`public/sources/freenigami.svg`), sekaligus bisa jadi favicon situs.
+- Ikon: favicon asli kedua situs, **disalin ke repo** supaya tidak
+  bergantung pada aset berhash mereka: `public/sources/shinigami.png`
+  (dari `s1.shinigami.mx`) dan `public/sources/komiku.ico` (dari komiku.org).
+- Tab yang sama dipasang di Beranda, Komik (explore), dan Bookmark.
 - Header utama tidak berubah. "Komik" tetap aktif di `/explore?source=komiku`.
 
 ## 5. Beranda Komiku (`/?source=komiku`)
@@ -133,6 +137,13 @@ Fantasi · Petualangan · Tamat · Baru         (satu carousel per key
 
 - "Baru Ditambahkan" sengaja tidak dibuat sebagai seksi tersendiri.
   Isinya sama dengan baris `status.baru` (`orderby=date`), jadi cukup satu.
+- Update Terbaru ditampilkan per **24 kartu** (habis dibagi 2/3/4/6 kolom).
+  API memakai 15 per halaman dan tidak bisa diubah (dicoba `per_page`,
+  `posts_per_page`, `limit`, `showposts`, `number`, `count`, dll.), jadi
+  klien mengambil halaman API secukupnya dan menahan sisanya.
+- Thumbnail diminta lewat `?resize=W,H` di `thumbnail.komiku.org`
+  (~0,85 MB → ~43 KB); permintaan pertama per ukuran lambat sampai CDN
+  menyimpannya.
 - "Lihat semua" membuka `/explore?source=komiku&…`. Query diambil dari field
   `more` (mis. `?other=hot`, `?genre=fantasy`, `?orderby=date`), path-nya
   dibuang.
@@ -243,10 +254,11 @@ Router tRPC baru `komiku` di `src/trpc/router/komiku.ts`, didaftarkan di
 - Teks kosong/galat, mengikuti pola `ErrorState` yang ada.
 - Ikon "F" Freenigami (bentuk akhir).
 
-## 11. Pertanyaan terbuka untuk pemilik
+## 11. Keputusan pemilik
 
-1. Bookmark Komiku masuk tahap ini atau tahap berikutnya? (store bookmark
-   sekarang memakai UUID Shinigami. Menambah Komiku berarti menambah `source`
-   di setiap entri.)
-2. Peringkat Harian/Mingguan komiku.org tidak ada di API. Cukup diganti
-   "Populer", atau perlu di-scrape dari HTML komiku.org?
+1. Bookmark Komiku masuk tahap ini. Disimpan di store terpisah
+   (`freenigami-komiku-bookmarks`) dengan cuplikan judul/cover, jadi
+   bookmark Shinigami tidak perlu dimigrasi.
+2. Peringkat Harian/Mingguan: dipastikan tidak ada di API → pakai Populer.
+3. Tab sumber bernama Shinigami (bukan Freenigami), dengan favicon dari web
+   Shinigami.
