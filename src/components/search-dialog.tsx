@@ -6,11 +6,19 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Check, Clock, Filter, Search, TrendingUp, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { useDebounceValue } from 'usehooks-ts';
 
+import { SOURCE_META } from '~/components/source-tabs';
 import { proxyImage, timeAgo } from '~/lib/format';
+import {
+  komikuExploreHref,
+  komikuImage,
+  komikuSeriesHref,
+  type KomikuCard,
+  type Source,
+} from '~/lib/komiku';
 import { cn } from '~/lib/utils';
 import { useSearchStore } from '~/stores/search';
 import { trpc } from '~/trpc/client';
@@ -20,7 +28,7 @@ const TRENDING_LIMIT = 3;
 /** Results shown under "Paling cocok"; the rest go under "Lainnya". */
 const TOP_MATCHES = 2;
 
-interface SearchItem {
+interface ShinigamiItem {
   manga_id: string;
   title: string;
   cover_image_url: string;
@@ -29,6 +37,57 @@ interface SearchItem {
   latest_chapter_time?: string;
   rank?: number;
   taxonomy?: { Format?: { name: string }[] };
+}
+
+/** A search row, whichever source it came from. */
+interface SearchItem {
+  key: string;
+  title: string;
+  image: string;
+  subtitle: string | null;
+  badge: string | null;
+  href: string;
+}
+
+const fromShinigami = (item: ShinigamiItem): SearchItem => ({
+  key: `shinigami-${item.manga_id}`,
+  title: item.title,
+  image: proxyImage(item.cover_portrait_url || item.cover_image_url),
+  subtitle:
+    item.latest_chapter_number !== undefined
+      ? `Ch.${item.latest_chapter_number}${
+          item.latest_chapter_time
+            ? ` · ${timeAgo(item.latest_chapter_time)}`
+            : ''
+        }`
+      : null,
+  badge: item.taxonomy?.Format?.[0]?.name ?? null,
+  href: `/series/${item.manga_id}`,
+});
+
+const fromKomiku = (item: KomikuCard): SearchItem => ({
+  key: `komiku-${item.id}`,
+  title: item.title,
+  image: komikuImage(item.thumbnail, 80, 112),
+  subtitle: item.latestChapter
+    ? `Ch.${item.latestChapter.number}${
+        item.updatedAgo ? ` · ${item.updatedAgo}` : ''
+      }`
+    : item.concept,
+  badge: item.type,
+  href: komikuSeriesHref(item.id),
+});
+
+/** Start on the source of the page the dialog was opened from. */
+function initialSource(): Source {
+  if (typeof window === 'undefined') return 'shinigami';
+
+  const { pathname, search } = window.location;
+
+  return pathname.startsWith('/komiku') ||
+    new URLSearchParams(search).get('source') === 'komiku'
+    ? 'komiku'
+    : 'shinigami';
 }
 
 /**
@@ -77,7 +136,10 @@ export function SearchDialog() {
 function SearchContent({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const [source, setSource] = useState<Source>(initialSource);
   const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isKomiku = source === 'komiku';
   const [debouncedQuery] = useDebounceValue(query.trim(), 300);
 
   const history = useSearchStore((state) => state.history);
@@ -87,30 +149,58 @@ function SearchContent({ onClose }: { onClose: () => void }) {
 
   const hasQuery = query.trim().length > 0;
 
-  const results = useQuery({
+  const shinigamiResults = useQuery({
     ...trpc.series.list.queryOptions(
       { q: debouncedQuery, page: 1, page_size: RESULT_LIMIT },
       { placeholderData: keepPreviousData },
     ),
-    enabled: debouncedQuery.length > 0,
+    enabled: !isKomiku && debouncedQuery.length > 0,
   });
 
-  const trending = useQuery(
-    trpc.series.list.queryOptions({
+  const shinigamiTrending = useQuery({
+    ...trpc.series.list.queryOptions({
       page: 1,
       page_size: TRENDING_LIMIT,
       sort: 'popularity',
       sort_order: 'desc',
     }),
-  );
+    enabled: !isKomiku,
+  });
 
-  const items: SearchItem[] = hasQuery
-    ? (results.data?.data ?? []).slice(0, RESULT_LIMIT)
-    : (trending.data?.data ?? []).slice(0, TRENDING_LIMIT);
+  const komikuResults = useQuery({
+    ...trpc.komiku.search.queryOptions(
+      { q: debouncedQuery },
+      { placeholderData: keepPreviousData },
+    ),
+    enabled: isKomiku && debouncedQuery.length > 0,
+  });
+
+  // Komiku's trending list rides on the (cached) homepage payload.
+  const komikuTrending = useQuery({
+    ...trpc.komiku.home.queryOptions(),
+    enabled: isKomiku && !hasQuery,
+  });
+
+  const results = isKomiku ? komikuResults : shinigamiResults;
+  const trending = isKomiku ? komikuTrending : shinigamiTrending;
+
+  const items: SearchItem[] = isKomiku
+    ? hasQuery
+      ? (komikuResults.data?.items ?? []).slice(0, RESULT_LIMIT).map(fromKomiku)
+      : (komikuTrending.data?.trending ?? [])
+          .slice(0, TRENDING_LIMIT)
+          .map(fromKomiku)
+    : hasQuery
+      ? (shinigamiResults.data?.data ?? [])
+          .slice(0, RESULT_LIMIT)
+          .map(fromShinigami)
+      : (shinigamiTrending.data?.data ?? [])
+          .slice(0, TRENDING_LIMIT)
+          .map(fromShinigami);
 
   // Keep the highlighted row in range when the list changes.
   const [listKey, setListKey] = useState('');
-  const currentKey = items.map((item) => item.manga_id).join();
+  const currentKey = items.map((item) => item.key).join();
 
   if (listKey !== currentKey) {
     setListKey(currentKey);
@@ -120,10 +210,15 @@ function SearchContent({ onClose }: { onClose: () => void }) {
   const open = (item: SearchItem) => {
     if (hasQuery) addHistory(query);
     onClose();
-    router.push(`/series/${item.manga_id}`);
+    router.push(item.href);
   };
 
-  const exploreHref = `/explore?search=${encodeURIComponent(query.trim())}`;
+  const term = query.trim();
+  const exploreHref = isKomiku
+    ? komikuExploreHref(term ? { search: term } : null)
+    : term
+      ? `/explore?search=${encodeURIComponent(term)}`
+      : '/explore';
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown' && items.length > 0) {
@@ -174,17 +269,20 @@ function SearchContent({ onClose }: { onClose: () => void }) {
           )}
 
           <input
+            ref={inputRef}
             autoFocus
             aria-activedescendant={
               items[activeIndex]
-                ? `search-item-${items[activeIndex].manga_id}`
+                ? `search-item-${items[activeIndex].key}`
                 : undefined
             }
             aria-controls="search-results"
             aria-expanded={items.length > 0}
             aria-label="Cari judul komik"
             className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
-            placeholder="Cari judul komik..."
+            placeholder={
+              isKomiku ? 'Cari judul di Komiku...' : 'Cari judul komik...'
+            }
             role="combobox"
             type="text"
             value={query}
@@ -201,7 +299,7 @@ function SearchContent({ onClose }: { onClose: () => void }) {
           <Link
             aria-label="Cari dengan filter"
             className="flex size-8 shrink-0 items-center justify-center rounded-md text-accent hover:bg-amber-soft"
-            href={hasQuery ? exploreHref : '/explore'}
+            href={exploreHref}
             title="Cari dengan filter"
             onClick={() => {
               if (hasQuery) addHistory(query);
@@ -210,6 +308,44 @@ function SearchContent({ onClose }: { onClose: () => void }) {
           >
             <Filter className="size-4" />
           </Link>
+        </div>
+
+        <div
+          aria-label="Sumber pencarian"
+          className="mt-3 flex gap-1.5"
+          role="tablist"
+        >
+          {SOURCE_META.map((item) => {
+            const active = item.id === source;
+
+            return (
+              <button
+                key={item.id}
+                aria-selected={active}
+                className={cn(
+                  'flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors',
+                  active
+                    ? 'accent-gradient'
+                    : 'bg-amber-soft/60 hover:bg-amber-soft',
+                )}
+                role="tab"
+                type="button"
+                onClick={() => {
+                  setSource(item.id);
+                  inputRef.current?.focus();
+                }}
+              >
+                <img
+                  alt=""
+                  className="size-4 rounded-[4px]"
+                  height={16}
+                  src={item.icon}
+                  width={16}
+                />
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -304,7 +440,8 @@ function SearchContent({ onClose }: { onClose: () => void }) {
 
         {noResults && (
           <p className="px-5 py-8 text-center text-sm text-muted">
-            Tidak ada komik yang cocok dengan &ldquo;{query.trim()}&rdquo;.
+            Tidak ada komik yang cocok dengan &ldquo;{query.trim()}&rdquo;
+            {isKomiku ? ' di Komiku' : ''}.
           </p>
         )}
 
@@ -366,13 +503,12 @@ function ResultGroup({
           : items.map((item, i) => {
               const index = startIndex + i;
               const active = index === activeIndex;
-              const format = item.taxonomy?.Format?.[0]?.name;
 
               return (
                 <li
-                  key={item.manga_id}
+                  key={item.key}
                   aria-selected={active}
-                  id={`search-item-${item.manga_id}`}
+                  id={`search-item-${item.key}`}
                   role="option"
                 >
                   <button
@@ -393,26 +529,22 @@ function ResultGroup({
                         alt=""
                         className="size-full object-cover"
                         loading="lazy"
-                        src={proxyImage(
-                          item.cover_portrait_url || item.cover_image_url,
-                        )}
+                        src={item.image}
                       />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">
                         {item.title}
                       </span>
-                      {item.latest_chapter_number !== undefined && (
+                      {item.subtitle && (
                         <span className="block text-xs text-muted">
-                          Ch.{item.latest_chapter_number}
-                          {item.latest_chapter_time &&
-                            ` · ${timeAgo(item.latest_chapter_time)}`}
+                          {item.subtitle}
                         </span>
                       )}
                     </span>
-                    {format && (
+                    {item.badge && (
                       <span className="shrink-0 rounded-md bg-amber-soft px-2 py-1 text-xs">
-                        {format}
+                        {item.badge}
                       </span>
                     )}
                     {showRank && (

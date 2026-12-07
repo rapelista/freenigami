@@ -7,7 +7,11 @@ import type { Source } from '~/lib/komiku';
 import { sourceParser } from '~/lib/komiku-params';
 import { cn } from '~/lib/utils';
 
-const SOURCES: ReadonlyArray<{ id: Source; label: string; icon: string }> = [
+export const SOURCE_META: ReadonlyArray<{
+  id: Source;
+  label: string;
+  icon: string;
+}> = [
   { id: 'shinigami', label: 'Shinigami', icon: '/sources/shinigami.png' },
   { id: 'komiku', label: 'Komiku', icon: '/sources/komiku.ico' },
 ];
@@ -25,7 +29,7 @@ export function SourceTabs({ basePath }: { basePath: string }) {
       className="no-scrollbar -mx-4 overflow-x-auto px-4"
     >
       <ul className="flex gap-1.5">
-        {SOURCES.map((item) => {
+        {SOURCE_META.map((item) => {
           const active = item.id === source;
 
           return (
