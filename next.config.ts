@@ -27,6 +27,16 @@ const nextConfig: NextConfig = {
     ],
     unoptimized: true,
   },
+  // Anime left beta: keep old /beta/anime links and bookmarks working.
+  async redirects() {
+    return [
+      {
+        source: '/beta/anime/:path*',
+        destination: '/anime/:path*',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

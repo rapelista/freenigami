@@ -18,7 +18,7 @@ const ITEMS = [
   { href: `${ANIME_BASE}/history`, label: 'Riwayat', icon: History },
 ] as const;
 
-/** Section navigation + search, shown above every /beta/anime page. */
+/** Section navigation + search, shown above every /anime page. */
 export function AnimeSubNav() {
   const params = useSearchParams();
 

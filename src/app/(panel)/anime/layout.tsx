@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import { Suspense } from 'react';
 
-import { AnimeSubNav, AnimeSubNavFallback } from '~/components/anime-beta/sub-nav';
+import { AnimeSubNav, AnimeSubNavFallback } from '~/components/anime/sub-nav';
 
 export const metadata: Metadata = {
   title: { template: '%s · Anime', default: 'Anime' },

@@ -1,4 +1,4 @@
-import { AnimeWatchView } from '~/components/anime-beta/watch-view';
+import { AnimeWatchView } from '~/components/anime/watch-view';
 
 /**
  * No ids are known at build time: each page is rendered on its first visit

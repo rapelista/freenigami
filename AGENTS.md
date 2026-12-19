@@ -7,7 +7,8 @@ upstream sources behind one tRPC API:
 
 - **Shinigami**: manga series and chapters (default source).
 - **Komiku**: a second manga source, selected with `?source=komiku`.
-- **Mikonime**: anime, served under `/beta/anime`.
+- **Mikonime**: anime, served under `/anime` (old `/beta/anime` URLs
+  redirect there from `next.config.ts`).
 
 There are no user accounts. Bookmarks, reading history and settings live in
 `localStorage` through Zustand. The UI copy is Indonesian; keep it that way.
@@ -61,8 +62,7 @@ upstream API → src/services/<source>/* → src/trpc/router/<ns>.ts
     connects to a hard-coded origin IP with `rejectUnauthorized: false` to get
     past Cloudflare. This is fragile by design. The whole catalog is held in
     module memory (10 min TTL, deduped in-flight), and browse, facets and
-    search run in memory. The file header calls it "Playground-only"; that is
-    stale, because production routes use it.
+    search run in memory.
 - **Images**: Shinigami images go through `/api/proxy/image/[id]`, which tries
   several CDN bases with `Promise.any`. Build those URLs with `proxyImage()`
   from `lib/format.ts`. Komiku thumbnails resize with `?resize=W,H`
@@ -78,10 +78,10 @@ upstream API → src/services/<source>/* → src/trpc/router/<ns>.ts
 
 | Path | Purpose |
 | --- | --- |
-| `src/app/(panel)/` | Main site with header/footer: home, explore, bookmarks, `series/[seriesId]`, `komiku/series/[id]`, `beta/anime/**` |
+| `src/app/(panel)/` | Main site with header/footer: home, explore, bookmarks, `series/[seriesId]`, `komiku/series/[id]`, `anime/**` |
 | `src/app/read/[seriesId]/[chapterId]/`, `src/app/komiku/read/...` | Full-screen readers with no site chrome. The Shinigami reader `layout.tsx` is a client component that owns the bars and sheets |
 | `src/app/api/` | `trpc/[trpc]` handler, `proxy/image/[id]` |
-| `src/components/` | Folders mirror routes literally (`components/read/[seriesId]/[chapterId]/…`, `components/(panel)/series/[seriesId]/…`). Feature folders: `komiku/`, `anime-beta/`, `anime/` (the hls.js `video-player.tsx` used by anime-beta). Primitives live in `ui/` |
+| `src/components/` | Folders mirror routes literally (`components/read/[seriesId]/[chapterId]/…`, `components/(panel)/series/[seriesId]/…`). Feature folders: `komiku/`, `anime/` (pages plus the hls.js `video-player.tsx`). Primitives live in `ui/` |
 | `src/trpc/` | `init.ts`, `client.ts` (the `trpc` options proxy and `queryClient`), `router/*` |
 | `src/services/` | Upstream fetch and normalize code, one folder per source |
 | `src/lib/` | Shared types, parsers, helpers (`utils.ts` `cn`, `format.ts`, `query.ts`, `*-params.ts` nuqs parsers) |
@@ -184,7 +184,7 @@ pnpm build                  # next build --turbopack; slow, for a final check
   `focus-mode.tsx` (tap zones), `use-reader-automation.ts` (autoscroll and
   infinite chapter), and `use-page-reveal.ts` (ordered image reveal with
   `data-pages-pending`).
-- `next.config.ts`: image hosts only.
+- `next.config.ts`: image hosts and the `/beta/anime` → `/anime` redirect.
 
 ## Runtime/Tooling Preferences
 

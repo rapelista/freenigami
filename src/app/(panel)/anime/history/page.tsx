@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { AnimeHistory } from '~/components/anime-beta/history';
+import { AnimeHistory } from '~/components/anime/history';
 
 export const metadata: Metadata = { title: 'Riwayat' };
 

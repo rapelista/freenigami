@@ -10,23 +10,9 @@ import { useSearchStore } from '~/stores/search';
 export const NAV_ITEMS = [
   { href: '/', label: 'Beranda' },
   { href: '/explore', label: 'Komik' },
-  { href: '/beta/anime', label: 'Anime', badge: 'Beta' },
+  { href: '/anime', label: 'Anime' },
   { href: '/bookmarks', label: 'Bookmark' },
-] as const satisfies ReadonlyArray<{
-  href: string;
-  label: string;
-  badge?: string;
-}>;
-
-function NavBadge({ item }: { item: (typeof NAV_ITEMS)[number] }) {
-  if (!('badge' in item)) return null;
-
-  return (
-    <span className="ml-1.5 rounded-md bg-accent px-1 text-[10px] leading-4 font-bold text-accent-foreground uppercase">
-      {item.badge}
-    </span>
-  );
-}
+] as const satisfies ReadonlyArray<{ href: string; label: string }>;
 
 export function isActivePath(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
@@ -68,7 +54,6 @@ export function SiteHeader() {
                     href={item.href}
                   >
                     {item.label}
-                    <NavBadge item={item} />
                   </Link>
                 </li>
               );
@@ -110,7 +95,6 @@ export function SiteHeader() {
                   href={item.href}
                 >
                   {item.label}
-                  <NavBadge item={item} />
                 </Link>
               </li>
             );

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { AnimeHome } from '~/components/anime-beta/home';
+import { AnimeHome } from '~/components/anime/home';
 
 export const metadata: Metadata = { title: 'Anime' };
 

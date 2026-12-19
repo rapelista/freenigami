@@ -1,5 +1,5 @@
 /** Base path of the anime section. */
-export const ANIME_BASE = '/beta/anime';
+export const ANIME_BASE = '/anime';
 
 export const animeHref = (slug: string) => `${ANIME_BASE}/${slug}`;
 

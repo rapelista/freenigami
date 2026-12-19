@@ -10,7 +10,7 @@ import {
 import { getEpisodes, mediaUrl, requestData } from './mikonime';
 
 /*
- * Catalog layer for /beta/anime. The upstream API has no server-side
+ * Catalog layer for /anime. The upstream API has no server-side
  * search, filter or sort (unknown params are ignored), and its own site
  * downloads the whole catalog (`route=anime&limit=10000`, ~7MB, ~10s) and
  * filters in the browser. We do that once on the server instead, keep a

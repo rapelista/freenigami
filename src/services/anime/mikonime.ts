@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import { z } from 'zod';
 
 /**
- * Playground-only client for the public mikonime.stream API.
+ * Client for the public mikonime.stream API.
  */
 const API_URL = 'https://api.mikonime.stream/backend/api/index.php';
 const MEDIA_URL = 'https://api.mikonime.stream';

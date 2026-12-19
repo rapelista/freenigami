@@ -1,4 +1,4 @@
-import { AnimeDetailView } from '~/components/anime-beta/detail';
+import { AnimeDetailView } from '~/components/anime/detail';
 
 /**
  * No ids are known at build time: each page is rendered on its first visit
